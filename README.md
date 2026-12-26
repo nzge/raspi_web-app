@@ -14,7 +14,7 @@ Browser (phone/laptop, on the travel router's network)
    |  HTTP       loads the page
    |  WebSocket  JSON messages, port 9090
    v
-Raspberry Pi
+Raspberry Pi Zero 2 W (on the router's 2.4 GHz Wi-Fi)
    |- web server       serves static HTML/CSS/JS
    |- rosbridge        WebSocket <-> ROS 2 topics
    `- micro-ROS agent  ROS 2 topics <-> Teensy
@@ -35,11 +35,25 @@ Teensy 4.0
 - **ROS 2 Jazzy everywhere.** It needs 64-bit Ubuntu 24.04 on the Pi, or Docker on
   64-bit Raspberry Pi OS. `micro_ros_platformio` defaults to Kilted, so set
   `board_microros_distro = jazzy` in the firmware's `platformio.ini`.
-- **micro-ROS agent.** It is not in the Jazzy apt packages. Build it with
-  `micro_ros_setup` or run it in Docker. rosbridge is available from apt.
+- **micro-ROS agent.** It is not in the Jazzy apt packages. Use the prebuilt
+  `microros/micro-ros-agent:jazzy` Docker image (it has an arm64 build) rather than
+  compiling it on the Pi. rosbridge is available from apt.
+- **Memory.** The Zero 2 W has 512 MB of RAM. Run Ubuntu Server without a desktop and
+  add a swap file. Not yet measured with rosbridge and the agent both running.
 - **Works offline.** No CDN scripts or web fonts: the router has no internet.
 - **Fails safe.** The Teensy checks limits and handles lost commands itself. It
   must not rely on the browser or the Pi to do so.
+
+## Wiring changes before connecting USB
+
+The current build follows the wiring diagram in the `stewart-platform` repo, which
+joins servo power to the Teensy's 5V pin. That pin is also joined to USB power, so do
+not connect the Teensy to the Pi or a laptop with the servo supply attached until:
+
+- [ ] The wire from PCA9685 V+ to the Teensy 5V pin is removed (USB powers the Teensy).
+- [ ] The ground wire between the Teensy and PCA9685 is still in place.
+- [ ] PCA9685 VCC is on the Teensy's 3.3V pin, not 5V and not left unconnected.
+- [ ] A multimeter shows no connection between V+ and the Teensy 5V pin.
 
 ## Status
 
