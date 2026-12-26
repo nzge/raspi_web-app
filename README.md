@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Stewart platform: Raspberry Pi side
 
-## Getting Started
+A small web server on a Raspberry Pi serves a hand-written UI that controls a
+[Stewart platform](https://github.com/nzge/stewart-platform). Everything runs on
+a self-contained travel-router network, with no internet needed at runtime.
 
-First, run the development server:
+The app is being built from first principles: no frontend framework, no build
+step, and the code is written by hand. AI is for guidance and debugging help.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Architecture
+
+```
+Browser (phone/laptop, on the travel router's network)
+   |  HTTP       loads the page
+   |  WebSocket  JSON messages, port 9090
+   v
+Raspberry Pi
+   |- web server       serves static HTML/CSS/JS
+   |- rosbridge        WebSocket <-> ROS 2 topics
+   `- micro-ROS agent  ROS 2 topics <-> Teensy
+   |
+   |  USB serial (see "Teensy link")
+   v
+Teensy 4.0
+   |- micro-ROS client  receives the target pose
+   |- inverse kinematics  pose -> 6 servo angles (planned)
+   `- PCA9685 over I2C  -> 6x MG996R servos
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Constraints
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Teensy link.** The Teensy 4.0 has no Ethernet or Wi-Fi, and micro-ROS supports
+  only serial on it. It plugs into the Pi by USB. Putting the Teensy itself on the
+  router's network needs a Teensy 4.1 with an Ethernet jack.
+- **ROS 2 Jazzy everywhere.** It needs 64-bit Ubuntu 24.04 on the Pi, or Docker on
+  64-bit Raspberry Pi OS. `micro_ros_platformio` defaults to Kilted, so set
+  `board_microros_distro = jazzy` in the firmware's `platformio.ini`.
+- **micro-ROS agent.** It is not in the Jazzy apt packages. Build it with
+  `micro_ros_setup` or run it in Docker. rosbridge is available from apt.
+- **Works offline.** No CDN scripts or web fonts: the router has no internet.
+- **Fails safe.** The Teensy checks limits and handles lost commands itself. It
+  must not rely on the browser or the Pi to do so.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Status
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The original Next.js app was removed; it is still in the git history at `faf354d`.
+No server or UI code has been written yet.
